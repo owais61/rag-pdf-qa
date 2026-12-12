@@ -152,7 +152,16 @@ It prints **hit@k** and **MRR** for dense-only, BM25-only and hybrid retrieval, 
 
 ### Results
 
-Run the `evaluate` workflow (GitHub **Actions** tab) to get current numbers for dense, BM25, hybrid and hybrid + reranker. It covers the small sample PDF and a harder synthetic handbook with 52 paraphrased questions (`eval/make_handbook.py`). Both documents are fictional, so also measure on your own.
+Run the `evaluate` workflow (GitHub **Actions** tab) to get current numbers for dense, BM25, hybrid and hybrid + reranker. Numbers below are from the synthetic handbook (`eval/make_handbook.py`), with 51 questions that avoid the document's wording:
+
+| mode            | hit@1 | hit@3 | hit@5 | MRR  |
+| --------------- | ----- | ----- | ----- | ---- |
+| dense           | 0.76  | 0.92  | 0.96  | 0.83 |
+| bm25            | 0.39  | 0.53  | 0.63  | 0.48 |
+| hybrid          | 0.65  | 0.92  | 0.96  | 0.77 |
+| hybrid + rerank | 0.65  | 0.96  | 0.96  | 0.78 |
+
+What this shows: keyword search alone fails on paraphrased questions, and reranking improves hit@3 but not hit@1. Dense search ranks the right chunk first more often than hybrid does here. On the small sample PDF, where questions reuse the document's wording, the order is different (hit@1: dense 0.71, bm25 1.00, hybrid 0.86, rerank 1.00). Both documents are fictional, so measure on your own before drawing conclusions.
 
 ### Answer quality
 
