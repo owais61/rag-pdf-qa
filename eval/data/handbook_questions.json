@@ -1,0 +1,206 @@
+[
+ {
+  "question": "How many holidays can a permanent employee book in a year?",
+  "answer_contains": "22 days of annual leave"
+ },
+ {
+  "question": "How much time off does a trainee earn?",
+  "answer_contains": "1 day of leave for every completed month"
+ },
+ {
+  "question": "What is the most vacation I can take into next year?",
+  "answer_contains": "ceiling of 8 days"
+ },
+ {
+  "question": "How early should I apply for a two week break?",
+  "answer_contains": "three weeks in advance"
+ },
+ {
+  "question": "How many days can I be off when I am unwell?",
+  "answer_contains": "10 days of sick leave"
+ },
+ {
+  "question": "When do I need a medical certificate?",
+  "answer_contains": "more than two consecutive days"
+ },
+ {
+  "question": "How long is maternity style leave for the main parent?",
+  "answer_contains": "26 weeks"
+ },
+ {
+  "question": "What time off does the other parent get after a birth?",
+  "answer_contains": "4 weeks of paid leave"
+ },
+ {
+  "question": "A family member has died, how many days can I take?",
+  "answer_contains": "Bereavement leave is 5 days"
+ },
+ {
+  "question": "During which hours should everyone be reachable?",
+  "answer_contains": "11:00 to 16:00"
+ },
+ {
+  "question": "Which weekdays is office presence compulsory?",
+  "answer_contains": "Tuesdays and Thursdays"
+ },
+ {
+  "question": "Who must sign off if I want to never come to the office?",
+  "answer_contains": "department head"
+ },
+ {
+  "question": "How long can I work while living abroad?",
+  "answer_contains": "at most 30 days"
+ },
+ {
+  "question": "Is there money for setting up a desk at home?",
+  "answer_contains": "INR 18,000"
+ },
+ {
+  "question": "How long before a new hire is confirmed?",
+  "answer_contains": "probation period of four months"
+ },
+ {
+  "question": "I joined last month and want to quit. How much warning must I give?",
+  "answer_contains": "15 days of notice"
+ },
+ {
+  "question": "How long must a confirmed employee stay after resigning?",
+  "answer_contains": "notice period is 60 days"
+ },
+ {
+  "question": "What is the resignation period for senior managers?",
+  "answer_contains": "notice period of 90 days"
+ },
+ {
+  "question": "When will I get my dues after leaving?",
+  "answer_contains": "within 45 days"
+ },
+ {
+  "question": "What is the deadline for filing a reimbursement?",
+  "answer_contains": "within 21 days"
+ },
+ {
+  "question": "What is the maximum room rate for a work trip within the country?",
+  "answer_contains": "INR 6,500"
+ },
+ {
+  "question": "How much can I spend per night on a hotel overseas?",
+  "answer_contains": "USD 180"
+ },
+ {
+  "question": "How much food money do I get per day on foreign travel?",
+  "answer_contains": "USD 55"
+ },
+ {
+  "question": "When can I fly premium on company money?",
+  "answer_contains": "longer than eight hours"
+ },
+ {
+  "question": "On which date does pay arrive?",
+  "answer_contains": "last working day of every month"
+ },
+ {
+  "question": "What is the medical cover amount?",
+  "answer_contains": "INR 7,00,000"
+ },
+ {
+  "question": "What does it cost to insure my mother and father?",
+  "answer_contains": "INR 9,000"
+ },
+ {
+  "question": "When is the yearly bonus paid out?",
+  "answer_contains": "paid with May salary"
+ },
+ {
+  "question": "How much can I claim for professional courses?",
+  "answer_contains": "INR 35,000"
+ },
+ {
+  "question": "Do I owe anything if I resign soon after the company paid for my exam?",
+  "answer_contains": "repaying half"
+ },
+ {
+  "question": "What is the minimum password length?",
+  "answer_contains": "at least 14 characters"
+ },
+ {
+  "question": "After how long does an idle computer lock?",
+  "answer_contains": "five minutes"
+ },
+ {
+  "question": "My work laptop was stolen. How quickly must I tell someone?",
+  "answer_contains": "within 2 hours"
+ },
+ {
+  "question": "Am I allowed to put client records on a pen drive?",
+  "answer_contains": "never be copied to personal storage"
+ },
+ {
+  "question": "How often is permission to systems audited?",
+  "answer_contains": "every quarter"
+ },
+ {
+  "question": "What is the price of the cheapest subscription?",
+  "answer_contains": "INR 799"
+ },
+ {
+  "question": "How much disk space comes with the middle tier?",
+  "answer_contains": "200 GB"
+ },
+ {
+  "question": "Which package has no storage limit?",
+  "answer_contains": "unlimited storage"
+ },
+ {
+  "question": "How much do I save by paying annually?",
+  "answer_contains": "15 percent"
+ },
+ {
+  "question": "How long can I try the software without paying?",
+  "answer_contains": "lasts 21 days"
+ },
+ {
+  "question": "Can I get my money back on an annual purchase?",
+  "answer_contains": "within 10 days of purchase"
+ },
+ {
+  "question": "Are month to month payments returned if I stop?",
+  "answer_contains": "never refunded"
+ },
+ {
+  "question": "How long does it take for returned money to show up?",
+  "answer_contains": "7 working days"
+ },
+ {
+  "question": "After I close my account, when is my information deleted?",
+  "answer_contains": "kept for 60 days"
+ },
+ {
+  "question": "How fast is the first answer for customers on the entry tier?",
+  "answer_contains": "two business days"
+ },
+ {
+  "question": "What response time do Growth subscribers get?",
+  "answer_contains": "within 8 hours"
+ },
+ {
+  "question": "Which customers are answered around the clock?",
+  "answer_contains": "within 1 hour"
+ },
+ {
+  "question": "What availability is guaranteed to the top tier?",
+  "answer_contains": "99.95 percent"
+ },
+ {
+  "question": "When is the system taken down for upkeep?",
+  "answer_contains": "first Sunday of the month"
+ },
+ {
+  "question": "How frequently is data backed up?",
+  "answer_contains": "every 6 hours"
+ },
+ {
+  "question": "For how long are old backup copies stored?",
+  "answer_contains": "retained for 35 days"
+ }
+]

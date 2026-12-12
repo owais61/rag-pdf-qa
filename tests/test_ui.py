@@ -11,7 +11,7 @@ from tests.conftest import ROOT
 @pytest.fixture
 def app(service, monkeypatch):
     monkeypatch.chdir(ROOT)  # ui.py looks for docs/sample/... relative to the project root
-    monkeypatch.setattr("src.service.get_service", lambda: service)
+    monkeypatch.setattr("src.service.create_session_service", lambda: service)
     return AppTest.from_file(os.path.join(ROOT, "ui.py"), default_timeout=30)
 
 

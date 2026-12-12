@@ -40,10 +40,15 @@ def _chunk_id(source: str, index: int) -> str:
 class VectorStoreManager:
     """ChromaDB collection using cosine distance (so similarity = 1 - distance)."""
 
-    def __init__(self, persist_dir: str = None, collection_name: str = "rag_documents"):
-        self.persist_dir = persist_dir or settings.CHROMA_PERSIST_DIR
-        os.makedirs(self.persist_dir, exist_ok=True)
-        self.client = chromadb.PersistentClient(path=self.persist_dir)
+    def __init__(
+        self, persist_dir: str = None, collection_name: str = "rag_documents", client=None
+    ):
+        """Stores on disk, unless you pass a Chroma client (for example an in-memory one)."""
+        if client is None:
+            persist_dir = persist_dir or settings.CHROMA_PERSIST_DIR
+            os.makedirs(persist_dir, exist_ok=True)
+            client = chromadb.PersistentClient(path=persist_dir)
+        self.client = client
         self.collection = self.client.get_or_create_collection(
             name=collection_name,
             metadata={"hnsw:space": "cosine"},

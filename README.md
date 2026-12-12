@@ -8,11 +8,17 @@ Built with FastAPI, Streamlit, ChromaDB, sentence-transformers, BM25 and Groq / 
 
 - **Hybrid retrieval:** semantic search (embeddings) and keyword search (BM25) merged with Reciprocal Rank Fusion.
 - **Grounded answers with citations:** every answer points to the file and page it came from (`[1]`, `[2]`, ...).
+- **Cross-encoder reranking** of the best candidates.
+- **Follow-up questions and streaming:** "and for sick leave?" is rewritten into a standalone question, and answers appear as they are generated.
+- **Private sessions:** in the web UI each visitor has a separate in-memory store.
+- **Tables and scanned pages:** ruled tables are kept as rows; image-only pages are read with Tesseract OCR.
+- **Basic protection:** document text is marked as untrusted in the prompt (reduces, but cannot eliminate, prompt injection), optional API key, per-session question limit.
+- **Structured logs:** one JSON line per question with latency, tokens and retrieved pages.
 - **"Not found" instead of guessing:** if the documents do not contain the answer, the app says so and skips the LLM call.
 - **Two interfaces:** a Streamlit chat UI and a REST API (FastAPI, interactive docs at `/docs`).
 - **Safe uploads:** filename sanitising, PDF signature check, size limit, and re-uploading a file replaces it instead of duplicating chunks.
 - **Provider choice:** Groq or OpenAI, selected through `.env`. Model names are configuration, not hard-coded.
-- **Tested:** 64 automated tests that run without an API key or a model download.
+- **Tested:** 76 automated tests that run without an API key or a model download.
 - **Retrieval evaluation script:** measures hit@k and MRR for dense vs BM25 vs hybrid on your own documents.
 
 ## How it works
@@ -48,7 +54,7 @@ flowchart LR
 **Requirements:** Python 3.10 or newer.
 
 ```bash
-git clone https://github.com/owais61/rag-pdf-qa.git`
+git clone https://github.com/owais61/rag-pdf-qa.git
 cd rag-pdf-qa
 
 python -m venv venv
@@ -123,7 +129,14 @@ All settings are environment variables (see `.env.example`).
 | `CHUNK_SIZE` / `CHUNK_OVERLAP` | `500` / `50` | Characters per chunk. Re-upload your PDFs after changing them. |
 | `TOP_K` | `4` | Chunks sent to the LLM. |
 | `MIN_SIMILARITY` | `0.25` | If the closest chunk is below this cosine similarity, the app answers "not found" without calling the LLM. Tune it for your documents. |
-| `MAX_UPLOAD_MB` | `10` | Upload size limit. |
+| `MAX_UPLOAD_MB` | `10` | Upload size limit (also set in `.streamlit/config.toml` for the UI). |
+| `MAX_PAGES` | `200` | Longer PDFs are rejected. |
+| `RERANK` / `RERANK_CANDIDATES` | `true` / `20` | Cross-encoder reranking and how many chunks it re-orders. |
+| `HISTORY_TURNS` | `3` | Turns used to understand follow-up questions. |
+| `OCR` | `true` | Read scanned pages if Tesseract is installed. |
+| `MAX_QUESTIONS_PER_SESSION` | `30` | Soft limit in the web UI (a reload resets it). |
+| `API_KEY` | empty | If set, the REST API requires it in `X-API-Key`. |
+| `LOG_QUESTIONS` | `false` | Include question text in logs. |
 | `EMBEDDING_MODEL` | `all-MiniLM-L6-v2` | If you change it, delete `data/vector_store` and re-upload (vector sizes differ). |
 
 ## Evaluation
@@ -139,17 +152,11 @@ It prints **hit@k** and **MRR** for dense-only, BM25-only and hybrid retrieval, 
 
 ### Results
 
-14 questions on the included sample PDF (all-MiniLM-L6-v2).
+Run the `evaluate` workflow (GitHub **Actions** tab) to get current numbers for dense, BM25, hybrid and hybrid + reranker. It covers the small sample PDF and a harder synthetic handbook with 52 paraphrased questions (`eval/make_handbook.py`). Both documents are fictional, so also measure on your own.
 
-| mode   | hit@1 | hit@3 | hit@5 | MRR  |
-| ------ | ----- | ----- | ----- | ---- |
-| dense  | 0.71  | 1.00  | 1.00  | 0.82 |
-| bm25   | 1.00  | 1.00  | 1.00  | 1.00 |
-| hybrid | 0.86  | 1.00  | 1.00  | 0.93 |
+### Answer quality
 
-All three find the right passage within the top 3 for every question. BM25 ranks it first most often here because the questions reuse the document's wording.
-
-The bundled set is small (14 questions on a 2-page PDF), so treat it as a sanity check; use your own documents for meaningful numbers.
+`python -m eval.answers` asks the questions for real and has an LLM judge whether each answer is correct and supported by the retrieved text. It needs an API key.
 
 ## Tests
 
@@ -161,6 +168,13 @@ pytest
 The tests use a tiny stand-in embedder and a fake LLM, so they need no API key, no internet and no model download. They cover ingestion, the vector store (including no duplicates on re-upload), retrieval, prompt building, error handling and every API endpoint, plus a smoke test of the Streamlit UI.
 
 Tested with Python 3.13, chromadb 1.5, FastAPI 0.162, Streamlit 1.67, langchain-core 1.7.
+
+## Deploy on Streamlit Community Cloud
+
+1. Create an app at <https://share.streamlit.io> from this repository, with `ui.py` as the main file and Python 3.12.
+2. Under **Advanced settings -> Secrets**, add `GROQ_API_KEY = "..."` (see `.streamlit/secrets.toml.example`).
+
+`requirements.txt` installs the CPU build of PyTorch and `packages.txt` installs Tesseract. Uploaded documents are held in memory and disappear when the page is reloaded. OCR needs the `tesseract` program; without it, scanned PDFs are rejected.
 
 ## Docker
 
@@ -182,10 +196,12 @@ rag-pdf-qa/
 │   ├── ingestion.py        PDF -> pages -> chunks
 │   ├── vectorstore.py      embeddings + ChromaDB
 │   ├── retriever.py        dense + BM25 + Reciprocal Rank Fusion
+│   ├── reranker.py         cross-encoder reranking
+│   ├── observability.py    one JSON log line per question
 │   ├── generator.py        prompt, LLM call, citations
 │   ├── service.py          the pipeline used by app.py and ui.py
 │   └── utils.py            safe filenames
-├── eval/                   retrieval evaluation (hit@k, MRR)
+├── eval/                   retrieval and answer evaluation
 ├── tests/                  pytest suite
 ├── docs/sample/            sample PDF for trying the app
 ├── Dockerfile
@@ -194,10 +210,9 @@ rag-pdf-qa/
 
 ## Limitations
 
-- Text PDFs only. Scanned PDFs (images) are rejected because there is no OCR.
-- No user accounts: all uploaded documents live in one shared collection.
-- Each question is answered on its own (no chat memory).
-- No reranker yet. A cross-encoder reranker on top of hybrid retrieval is a natural next step.
+- OCR only covers the first 10 image-only pages, in English.
+- No user accounts. The REST API keeps one shared collection; only the web UI separates visitors.
+- Chat memory is limited to the last few turns.
 - `MIN_SIMILARITY` is a simple cut-off and needs tuning per document set.
 
 ## License

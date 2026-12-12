@@ -7,6 +7,8 @@ For each question we know a phrase that the correct chunk must contain. A questi
 Run (uses the real embedding model, downloaded on first run):
 
     python -m eval.evaluate
+    python -m eval.evaluate --pdf eval/data/handbook.pdf \\
+        --questions eval/data/handbook_questions.json --rerank
     python -m eval.evaluate --pdf my.pdf --questions my_questions.json --ks 1 3 5
 
 questions.json is a list of {"question": ..., "answer_contains": ...}.
@@ -28,7 +30,14 @@ def _norm(text):
     return collapse_whitespace(text).lower()
 
 
-def run_eval(embedder, pdf_path, questions, ks=(1, 3, 5), modes=("dense", "bm25", "hybrid")):
+def run_eval(
+    embedder,
+    pdf_path,
+    questions,
+    ks=(1, 3, 5),
+    modes=("dense", "bm25", "hybrid"),
+    reranker=None,
+):
     """Return {mode: {"hit@1": 0.8, ..., "mrr": 0.7, "n": 14}}."""
     tmp = tempfile.mkdtemp(prefix="rag_eval_")
     try:
@@ -38,8 +47,11 @@ def run_eval(embedder, pdf_path, questions, ks=(1, 3, 5), modes=("dense", "bm25"
         store.add_chunks(chunks, embeddings, os.path.basename(pdf_path))
 
         results = {}
-        for mode in modes:
-            retriever = HybridRetriever(embedder, store, mode=mode)
+        runs = [(mode, mode, None) for mode in modes]
+        if reranker is not None:
+            runs.append(("rerank", "hybrid", reranker))
+        for name, mode, model in runs:
+            retriever = HybridRetriever(embedder, store, mode=mode, reranker=model)
             hits = {k: 0 for k in ks}
             reciprocal_ranks = []
             for item in questions:
@@ -57,7 +69,7 @@ def run_eval(embedder, pdf_path, questions, ks=(1, 3, 5), modes=("dense", "bm25"
             row = {f"hit@{k}": hits[k] / n for k in ks}
             row["mrr"] = sum(reciprocal_ranks) / n
             row["n"] = n
-            results[mode] = row
+            results[name] = row
         return results
     finally:
         shutil.rmtree(tmp, ignore_errors=True)  # ignore_errors: Windows may keep files locked
@@ -77,6 +89,7 @@ def main():
     parser.add_argument("--pdf", default="docs/sample/technova_faq_sample.pdf")
     parser.add_argument("--questions", default="eval/questions.json")
     parser.add_argument("--ks", type=int, nargs="+", default=[1, 3, 5])
+    parser.add_argument("--rerank", action="store_true", help="also measure hybrid + reranker")
     parser.add_argument("--json", help="optional path to save the results as JSON")
     args = parser.parse_args()
 
@@ -86,7 +99,14 @@ def main():
     from src.vectorstore import EmbeddingManager  # loads the real model
 
     print(f"Evaluating {len(questions)} questions on {args.pdf} ...\n")
-    results = run_eval(EmbeddingManager(), args.pdf, questions, ks=tuple(args.ks))
+    reranker = None
+    if args.rerank:
+        from src.reranker import CrossEncoderReranker
+
+        reranker = CrossEncoderReranker()
+    results = run_eval(
+        EmbeddingManager(), args.pdf, questions, ks=tuple(args.ks), reranker=reranker
+    )
     print_table(results, args.ks)
 
     if args.json:

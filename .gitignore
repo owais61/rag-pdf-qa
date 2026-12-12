@@ -1,5 +1,6 @@
 # secrets
 .env
+.streamlit/secrets.toml
 
 # runtime data (uploaded PDFs and the vector database)
 /data/

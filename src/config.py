@@ -29,6 +29,13 @@ def _get_float(name, default):
         return default
 
 
+def _get_bool(name, default):
+    value = (os.getenv(name) or "").strip().lower()
+    if not value:
+        return default
+    return value in ("1", "true", "yes", "on")
+
+
 class Settings:
     def __init__(self):
         # --- LLM ---
@@ -53,8 +60,28 @@ class Settings:
         # without calling the LLM. Tune it for your documents.
         self.MIN_SIMILARITY = _get_float("MIN_SIMILARITY", 0.25)
 
+        # Re-order the best RERANK_CANDIDATES chunks with a cross-encoder.
+        self.RERANK = _get_bool("RERANK", True)
+        self.RERANKER_MODEL = (
+            os.getenv("RERANKER_MODEL") or "cross-encoder/ms-marco-MiniLM-L-6-v2"
+        ).strip()
+        self.RERANK_CANDIDATES = _get_int("RERANK_CANDIDATES", 20)
+
+        # --- Chat ---
+        self.HISTORY_TURNS = _get_int("HISTORY_TURNS", 3)
+
         # --- Uploads ---
         self.MAX_UPLOAD_MB = _get_float("MAX_UPLOAD_MB", 10)
+        self.MAX_PAGES = _get_int("MAX_PAGES", 200)
+        self.OCR = _get_bool("OCR", True)
+        self.OCR_MAX_PAGES = _get_int("OCR_MAX_PAGES", 10)
+
+        # --- Protection and logging ---
+        # Soft limit for the public demo, so one visitor cannot use up your LLM quota.
+        self.MAX_QUESTIONS_PER_SESSION = _get_int("MAX_QUESTIONS_PER_SESSION", 30)
+        # If set, the REST API requires this value in the X-API-Key header.
+        self.API_KEY = _clean_key(os.getenv("API_KEY"))
+        self.LOG_QUESTIONS = _get_bool("LOG_QUESTIONS", False)
 
 
 settings = Settings()

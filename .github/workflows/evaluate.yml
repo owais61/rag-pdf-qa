@@ -1,0 +1,53 @@
+name: evaluate
+
+on:
+  workflow_dispatch:
+  push:
+    paths: ["src/**", "eval/**", "requirements.txt", ".github/workflows/evaluate.yml"]
+
+jobs:
+  # Installs requirements.txt the way Streamlit Community Cloud does (uv, no extra steps),
+  # then runs the retrieval evaluation with the real models. Needs no API key.
+  retrieval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install with uv
+        run: |
+          pip install uv
+          uv pip install --system -r requirements.txt
+      - name: Check that the CPU build of PyTorch was installed
+        run: python -c "import torch; print(torch.__version__); assert '+cpu' in torch.__version__"
+      - name: Evaluate
+        run: |
+          {
+            echo "### Sample PDF"
+            echo '```'
+            python -m eval.evaluate --rerank
+            echo '```'
+            echo "### Handbook (synthetic, paraphrased questions)"
+            echo '```'
+            python -m eval.evaluate --pdf eval/data/handbook.pdf \
+              --questions eval/data/handbook_questions.json --rerank
+            echo '```'
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  # Manual only: needs a repository secret called GROQ_API_KEY.
+  answers:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install uv
+          uv pip install --system -r requirements.txt
+      - name: Evaluate answers
+        env:
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: python -m eval.answers --limit 20 | tee -a "$GITHUB_STEP_SUMMARY"

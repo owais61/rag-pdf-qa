@@ -40,6 +40,13 @@ class FakeResponse:
         self.usage_metadata = usage
 
 
+class FakeReranker:
+    """Puts chunks containing the word "boost" first."""
+
+    def score(self, query, texts):
+        return [1.0 if "boost" in t else 0.0 for t in texts]
+
+
 class FakeLLM:
     def __init__(self, content="The answer is 24 paid leaves per year [1].", usage=None):
         self.content = content
@@ -49,6 +56,12 @@ class FakeLLM:
     def invoke(self, messages):
         self.calls.append(messages)
         return FakeResponse(self.content, self.usage)
+
+    def stream(self, messages):
+        self.calls.append(messages)
+        middle = len(self.content) // 2
+        yield FakeResponse(self.content[:middle])
+        yield FakeResponse(self.content[middle:], self.usage)
 
 
 @pytest.fixture

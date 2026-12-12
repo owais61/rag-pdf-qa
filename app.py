@@ -1,9 +1,10 @@
 """FastAPI backend.  Run:  uvicorn app:app --reload --port 8000"""
 
 import os
+import secrets
 from typing import List, Optional
 
-from fastapi import Depends, FastAPI, File, HTTPException, UploadFile
+from fastapi import Depends, FastAPI, File, Header, HTTPException, UploadFile
 from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field, field_validator
 
@@ -11,6 +12,16 @@ from src.config import settings
 from src.generator import LLMCallError, LLMUnavailableError
 from src.service import RAGService, get_service
 from src.utils import safe_filename
+
+def require_api_key(x_api_key: Optional[str] = Header(None)):
+    """Protect the endpoint when the API_KEY environment variable is set."""
+    if settings.API_KEY and not secrets.compare_digest(
+        (x_api_key or "").encode(), settings.API_KEY.encode()
+    ):
+        raise HTTPException(status_code=401, detail="Missing or wrong X-API-Key header.")
+
+
+protected = [Depends(require_api_key)]
 
 app = FastAPI(
     title="RAG PDF Q&A API",
@@ -63,7 +74,7 @@ def health(svc: RAGService = Depends(get_service)):
     return svc.status()
 
 
-@app.post("/upload")
+@app.post("/upload", dependencies=protected)
 def upload_pdf(file: UploadFile = File(...), svc: RAGService = Depends(get_service)):
     try:
         filename = safe_filename(file.filename)
@@ -103,7 +114,7 @@ def upload_pdf(file: UploadFile = File(...), svc: RAGService = Depends(get_servi
     return {"status": "success", **result}
 
 
-@app.post("/query", response_model=QueryResponse)
+@app.post("/query", response_model=QueryResponse, dependencies=protected)
 def query_rag(req: QueryRequest, svc: RAGService = Depends(get_service)):
     try:
         return svc.ask(req.query, top_k=req.top_k)
@@ -113,12 +124,12 @@ def query_rag(req: QueryRequest, svc: RAGService = Depends(get_service)):
         raise HTTPException(status_code=502, detail=f"LLM request failed: {exc}")
 
 
-@app.get("/documents")
+@app.get("/documents", dependencies=protected)
 def list_documents(svc: RAGService = Depends(get_service)):
     return {"documents": svc.list_documents()}
 
 
-@app.delete("/documents/{filename}")
+@app.delete("/documents/{filename}", dependencies=protected)
 def delete_document(filename: str, svc: RAGService = Depends(get_service)):
     try:
         filename = safe_filename(filename)

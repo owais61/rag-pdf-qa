@@ -37,3 +37,27 @@ def test_run_eval_produces_scores_for_every_mode(embedder, sample_pdf, capsys):
 
     print_table(results, [1, 3, 5])
     assert "hybrid" in capsys.readouterr().out
+
+
+def test_handbook_questions_match_the_document():
+    from eval.evaluate import _norm
+    from src.ingestion import load_pdf
+
+    text = _norm(" ".join(d.page_content for d in load_pdf(f"{ROOT}/eval/data/handbook.pdf")))
+    with open(os.path.join(ROOT, "eval", "data", "handbook_questions.json"), encoding="utf-8") as f:
+        questions = json.load(f)
+    assert len(questions) >= 50
+    assert [q for q in questions if _norm(q["answer_contains"]) not in text] == []
+
+
+def test_answer_evaluation_uses_the_judge(embedder, store):
+    from eval.answers import evaluate_answers, parse_verdict
+    from src.retriever import HybridRetriever
+    from tests.conftest import FakeLLM
+
+    llm = FakeLLM('{"correct": true, "faithful": false}')
+    rows = evaluate_answers(
+        HybridRetriever(embedder, store), llm, [{"question": "q", "answer_contains": "a"}]
+    )
+    assert rows[0]["verdict"] == {"correct": True, "faithful": False}
+    assert parse_verdict("no json here") is None

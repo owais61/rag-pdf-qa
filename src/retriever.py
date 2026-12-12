@@ -30,12 +30,13 @@ def tokenize(text: str):
 class HybridRetriever:
     RRF_K = 60  # standard constant from the RRF paper
 
-    def __init__(self, embedder, store, mode: str = "hybrid"):
+    def __init__(self, embedder, store, mode: str = "hybrid", reranker=None):
         if mode not in MODES:
             raise ValueError(f"mode must be one of {MODES}")
         self.embedder = embedder
         self.store = store
         self.mode = mode
+        self.reranker = reranker
         self._ids, self._docs, self._metas = [], [], []
         self._bm25 = None
         self.refresh()
@@ -51,7 +52,7 @@ class HybridRetriever:
         else:
             self._bm25 = None
 
-    def retrieve(self, query: str, top_k: int = 4) -> Dict[str, Any]:
+    def retrieve(self, query: str, top_k: int = 4, candidates: int = 20) -> Dict[str, Any]:
         """Return {"chunks": [...], "best_similarity": float}.
 
         best_similarity is the cosine similarity of the closest chunk (0 to 1). The caller
@@ -61,7 +62,7 @@ class HybridRetriever:
         if total == 0 or not (query or "").strip():
             return {"chunks": [], "best_similarity": 0.0}
 
-        pool = min(total, max(top_k * 4, 20))
+        pool = min(total, max(top_k * 4, candidates, 20))
 
         # ---- dense (meaning) search ----
         dense_hits = []  # (id, text, meta, similarity)
@@ -101,7 +102,13 @@ class HybridRetriever:
                 cid, {"text": self._docs[idx], "meta": self._metas[idx] or {}, "sim": None}
             )
 
-        ranked = sorted(fused, key=fused.get, reverse=True)[:top_k]
+        ranked = sorted(fused, key=fused.get, reverse=True)
+        if self.reranker is not None and ranked:
+            shortlist = ranked[: max(top_k, candidates)]
+            scores = self.reranker.score(query, [info[c]["text"] for c in shortlist])
+            order = sorted(range(len(shortlist)), key=lambda i: scores[i], reverse=True)
+            ranked = [shortlist[i] for i in order]
+        ranked = ranked[:top_k]
         chunks = []
         for cid in ranked:
             item = info[cid]
